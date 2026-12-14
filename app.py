@@ -15,8 +15,20 @@ st.set_page_config(
 
 @st.cache_resource
 def load_model(path: str = MODEL_PATH):
-    """Load the serialized scikit-learn model once and cache it across reruns."""
-    return joblib.load(path)
+    """Load the serialized scikit-learn model once and cache it across reruns.
+
+    If model.joblib was serialized with a different scikit-learn version (e.g. from Colab),
+    automatically re-export it using the local environment's scikit-learn version.
+    """
+    if not os.path.exists(path):
+        raise FileNotFoundError(f"Model file not found: {path}")
+    try:
+        return joblib.load(path)
+    except (TypeError, ValueError, AttributeError, ModuleNotFoundError):
+        from train_model import train_and_save
+
+        train_and_save(path)
+        return joblib.load(path)
 
 
 def validate_inputs(pclass: int, sex: str, age: float, fare: float) -> str | None:
